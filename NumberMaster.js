@@ -16,8 +16,6 @@ let gameState = {
     pullCounts: {} // Quante volte ogni ID è stato estratto
 };
 
-let pressTimer;
-
 function isCapacitorNative() {
     return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 }
@@ -27,14 +25,33 @@ document.addEventListener('DOMContentLoaded', () => {
     loadGameState();
     updateUI();
     setupEventListeners();
-    setupGachaModeHoldListener();
-    setupEasterEgg();
+    setupEasterEggs();
 });
 
-// Setup del listener per il press and hold su Gacha Mode (upload ZIP)
-function setupGachaModeHoldListener() {
-    const gachaModeBtn = document.getElementById('gachaModeSwitch');
+/*==================================================
+ SEZIONE 1b: EASTER EGG — nessun indizio visivo
+ Triplo tap su "Number" = upload ZIP di carte
+ Triplo tap su "Master" = +100 punti
+===================================================*/
+function onTripleClick(element, callback) {
+    let tapCount = 0;
+    let tapTimer = null;
 
+    element.addEventListener('click', (e) => {
+        e.stopPropagation();
+        tapCount++;
+        clearTimeout(tapTimer);
+
+        if (tapCount >= 3) {
+            tapCount = 0;
+            callback();
+        } else {
+            tapTimer = setTimeout(() => { tapCount = 0; }, 600);
+        }
+    });
+}
+
+function setupEasterEggs() {
     let zipUpload = document.getElementById('zipUpload');
     if (!zipUpload) {
         zipUpload = document.createElement('input');
@@ -44,68 +61,24 @@ function setupGachaModeHoldListener() {
         zipUpload.style.display = 'none';
         document.body.appendChild(zipUpload);
     }
-
-    function handlePressStart(e) {
-        if (e.type === 'touchstart') {
-            e.preventDefault();
-        }
-        pressTimer = setTimeout(() => {
-            zipUpload.click();
-            gachaModeBtn.classList.remove('uploading');
-        }, 3000);
-        gachaModeBtn.classList.add('uploading');
-    }
-
-    function handlePressEnd(e) {
-        if (e.type === 'touchend' || e.type === 'touchcancel') {
-            e.preventDefault();
-        }
-        clearTimeout(pressTimer);
-        pressTimer = null;
-        gachaModeBtn.classList.remove('uploading');
-
-        if (e.type !== 'mouseleave') {
-            switchMode('gacha');
-        }
-    }
-
-    gachaModeBtn.addEventListener('mousedown', handlePressStart);
-    gachaModeBtn.addEventListener('mouseup', handlePressEnd);
-    gachaModeBtn.addEventListener('mouseleave', handlePressEnd);
-    gachaModeBtn.addEventListener('touchstart', handlePressStart, { passive: false });
-    gachaModeBtn.addEventListener('touchend', handlePressEnd, { passive: false });
-    gachaModeBtn.addEventListener('touchcancel', handlePressEnd, { passive: false });
-
     zipUpload.addEventListener('change', handleZipUpload);
-}
 
-/*==================================================
- SEZIONE 1b: EASTER EGG (+100 punti)
- Triplo tap sul titolo dell'app — nessun indizio visivo
-===================================================*/
-function setupEasterEgg() {
-    const title = document.getElementById('appTitle');
-    let tapCount = 0;
-    let tapTimer = null;
+    // "Number" → selettore ZIP per caricare le carte
+    onTripleClick(document.getElementById('titleNumber'), () => {
+        zipUpload.click();
+    });
 
-    title.addEventListener('click', () => {
-        tapCount++;
-        clearTimeout(tapTimer);
+    // "Master" → bonus punti segreto
+    onTripleClick(document.getElementById('titleMaster'), () => {
+        gameState.points += 100;
+        saveGameState();
+        updateUI();
 
-        if (tapCount >= 3) {
-            tapCount = 0;
-            gameState.points += 100;
-            saveGameState();
-            updateUI();
-
-            const pill = document.getElementById('pointsDisplayContainer');
-            pill.classList.remove('bump');
-            void pill.offsetWidth; // restart dell'animazione
-            pill.classList.add('bump');
-            showToast('✨ Secret bonus! +100 points');
-        } else {
-            tapTimer = setTimeout(() => { tapCount = 0; }, 600);
-        }
+        const pill = document.getElementById('pointsDisplayContainer');
+        pill.classList.remove('bump');
+        void pill.offsetWidth; // restart dell'animazione
+        pill.classList.add('bump');
+        showToast('✨ Secret bonus! +100 points');
     });
 }
 
@@ -529,52 +502,7 @@ async function runWithConcurrency(items, limit, worker) {
     await Promise.all(runners);
 }
 
-// Estrae il primo frame di una GIF come immagine statica (PNG)
-async function makeStaticFrame(blob) {
-    let bitmap;
-    try {
-        bitmap = await createImageBitmap(blob);
-    } catch (e) {
-        // Fallback per browser senza createImageBitmap
-        return await makeStaticFrameLegacy(blob);
-    }
-
-    const canvas = document.createElement('canvas');
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
-    canvas.getContext('2d').drawImage(bitmap, 0, 0);
-    bitmap.close();
-
-    return await new Promise((resolve, reject) => {
-        canvas.toBlob(staticBlob => {
-            if (staticBlob) resolve(URL.createObjectURL(staticBlob));
-            else reject(new Error('Canvas toBlob failed'));
-        }, 'image/png');
-    });
-}
-
-async function makeStaticFrameLegacy(blob) {
-    const tempUrl = URL.createObjectURL(blob);
-    try {
-        return await new Promise((resolve, reject) => {
-            const img = new Image();
-            img.onload = () => {
-                const canvas = document.createElement('canvas');
-                canvas.width = img.width;
-                canvas.height = img.height;
-                canvas.getContext('2d').drawImage(img, 0, 0);
-                canvas.toBlob(staticBlob => {
-                    if (staticBlob) resolve(URL.createObjectURL(staticBlob));
-                    else reject(new Error('Canvas toBlob failed'));
-                }, 'image/png');
-            };
-            img.onerror = () => reject(new Error('Failed to load image'));
-            img.src = tempUrl;
-        });
-    } finally {
-        URL.revokeObjectURL(tempUrl);
-    }
-}
+const MIME_BY_EXT = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif' };
 
 async function handleZipUpload(event) {
     const file = event.target.files[0];
@@ -591,14 +519,14 @@ async function handleZipUpload(event) {
         const zipContent = await zip.loadAsync(file);
 
         // Filtra i file immagine validi
-        const validImageExtensions = ['jpg', 'jpeg', 'png', 'gif'];
         const imageFiles = [];
         zipContent.forEach((relativePath, zipEntry) => {
             const extension = zipEntry.name.split('.').pop().toLowerCase();
-            if (!zipEntry.dir && validImageExtensions.includes(extension)) {
+            if (!zipEntry.dir && MIME_BY_EXT[extension]) {
                 imageFiles.push({
                     entry: zipEntry,
                     name: zipEntry.name,
+                    mime: MIME_BY_EXT[extension],
                     isGif: extension === 'gif'
                 });
             }
@@ -613,8 +541,8 @@ async function handleZipUpload(event) {
         imageFiles.sort((a, b) => a.name.localeCompare(b.name));
         imageFiles.forEach((f, i) => { f.id = i; });
 
-        // Libera la memoria delle immagini precedenti
-        [...Object.values(gameState.cardImages), ...Object.values(gameState.originalGifs || {})].forEach(url => {
+        // Libera la memoria delle immagini precedenti (Set: gli URL possono essere condivisi)
+        new Set([...Object.values(gameState.cardImages), ...Object.values(gameState.originalGifs || {})]).forEach(url => {
             try { URL.revokeObjectURL(url); } catch (e) { /* ignora */ }
         });
 
@@ -629,17 +557,16 @@ async function handleZipUpload(event) {
         let done = 0;
         updateLoadingProgress(0, total);
 
+        // Come nelle altre app: objectURL diretto sul blob, nessuna rielaborazione canvas
         await runWithConcurrency(processOrder, 6, async (item) => {
             try {
                 const blob = await item.entry.async('blob');
+                const url = URL.createObjectURL(new Blob([blob], { type: item.mime }));
 
+                gameState.cardImages[item.id] = url;
                 if (item.isGif) {
-                    const gifUrl = URL.createObjectURL(blob);
-                    gameState.originalGifs[item.id] = gifUrl;
-                    gameState.cardImages[item.id] = await makeStaticFrame(blob);
-                    carouselAddCandidate(gifUrl);
-                } else {
-                    gameState.cardImages[item.id] = URL.createObjectURL(blob);
+                    gameState.originalGifs[item.id] = url;
+                    carouselAddCandidate(url);
                 }
 
                 gameState.availableCardIds.push(item.id);

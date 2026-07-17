@@ -9,13 +9,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="NumberMaster.css?v=2">
+    <link rel="stylesheet" href="NumberMaster.css?v=3">
 </head>
 <body>
     <div class="app">
         <header class="app-header">
             <div class="title-row">
-                <h1 id="appTitle" class="app-title">Number<em>Master</em></h1>
+                <h1 id="appTitle" class="app-title"><span id="titleNumber">Number</span><em id="titleMaster">Master</em></h1>
                 <div id="pointsDisplayContainer" class="points-pill">
                     <svg class="gem" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L21 9 L12 22 L3 9 Z" fill="currentColor"/></svg>
                     <span id="pointsBalance">0</span>
@@ -98,6 +98,6 @@
     <div id="toast" class="toast"></div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <script src="NumberMaster.js?v=2"></script>
+    <script src="NumberMaster.js?v=3"></script>
 </body>
 </html>

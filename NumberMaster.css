@@ -172,13 +172,6 @@ body.capacitor .app-header {
     box-shadow: 0 4px 14px rgba(79, 108, 224, 0.4);
 }
 
-.mode-switch.uploading {
-    animation: uploadPulse 1.2s ease-in-out infinite;
-}
-@keyframes uploadPulse {
-    50% { box-shadow: 0 0 0 6px rgba(124, 155, 255, 0.15); }
-}
-
 /*==============================================
  MODALITÀ
 ===============================================*/
