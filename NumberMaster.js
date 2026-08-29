@@ -1,6 +1,18 @@
 /*==================================================
  SEZIONE 1: STATO DEL GIOCO E INIZIALIZZAZIONE
 ===================================================*/
+//[metti] /* Le figure delle carte stanno in carte\1.png ... carte\61.png (libreria
+//[metti]    `assets\00-fantasy-pixel-hd`). Ogni carta ha la sua, sempre la stessa,
+//[metti]    ricavata dal suo id. */
+/* Le figure di riserva stanno in carte\1.png ... carte\61.png (libreria [riga]
+   `assets\00-fantasy-pixel-hd`). Una carta senza immagine caricata mostra [riga]
+   sempre la stessa figura, ricavata dal suo id: cosi' il gioco si puo' fare [riga]
+   anche senza aver caricato niente, e dopo un ricaricamento le carte gia' [riga]
+   collezionate non restano vuote. [riga] */
+const FIGURE = 61;
+const MAZZO_BASE = Array.from({ length: FIGURE }, (_, i) => i + 1);
+const figuraDi = id => ((id - 1) % FIGURE + FIGURE) % FIGURE + 1;
+
 let gameState = {
     points: null,
     cards: [],
@@ -8,9 +20,9 @@ let gameState = {
     targetNumber: 0,
     hand: [],
     deck: [],
-    cardImages: {},
-    originalGifs: {},
-    availableCardIds: [],
+    cardImages: {}, /*[riga]*/
+    originalGifs: {}, /*[riga]*/
+    availableCardIds: MAZZO_BASE.slice(),
     movesPlayed: 0,
     isCollectionVisible: false,
     pullCounts: {} // Quante volte ogni ID è stato estratto
@@ -25,9 +37,10 @@ document.addEventListener('DOMContentLoaded', () => {
     loadGameState();
     updateUI();
     setupEventListeners();
-    setupEasterEggs();
+    setupEasterEggs(); /*[riga]*/
 });
 
+/*[via]*/
 /*==================================================
  SEZIONE 1b: EASTER EGG — nessun indizio visivo
  Triplo tap su "Number" = upload ZIP di carte
@@ -82,8 +95,10 @@ function setupEasterEggs() {
     });
 }
 
+/*[fine]*/
 /*==================================================
- SEZIONE 1c: TOAST
+ SEZIONE 1c: TOAST [riga]
+//[metti]  SEZIONE 1b: TOAST
 ===================================================*/
 let toastTimer = null;
 
@@ -99,17 +114,19 @@ function showToast(message, duration = 2400) {
  SEZIONE 2: GESTIONE DEL SALVATAGGIO
 ===================================================*/
 function loadGameState() {
-    const savedState = localStorage.getItem('numberMasterState');
+    //[metti] const savedState = localStorage.getItem('numberMasterClearState');
+    const savedState = localStorage.getItem('numberMasterState'); /*[riga]*/
 
     if (savedState) {
         try {
             const loadedState = JSON.parse(savedState);
             const points = loadedState.points ?? 80;
 
-            // Preserva le immagini già caricate in memoria
-            const existingImages = gameState.cardImages || {};
+            //[metti] // Il mazzo resta quello che c'è già in memoria
+            // Preserva le immagini già caricate in memoria [riga]
+            const existingImages = gameState.cardImages || {}; /*[riga]*/
             const existingIds = gameState.availableCardIds || [];
-            const existingGifs = gameState.originalGifs || {};
+            const existingGifs = gameState.originalGifs || {}; /*[riga]*/
 
             gameState = {
                 points: points,
@@ -118,10 +135,10 @@ function loadGameState() {
                 targetNumber: loadedState.targetNumber || 0,
                 hand: loadedState.hand || [],
                 deck: loadedState.deck || [],
-                cardImages: existingImages,
+                cardImages: existingImages, /*[riga]*/
                 availableCardIds: existingIds,
                 movesPlayed: loadedState.movesPlayed || 0,
-                originalGifs: existingGifs,
+                originalGifs: existingGifs, /*[riga]*/
                 isCollectionVisible: loadedState.isCollectionVisible || false,
                 pullCounts: loadedState.pullCounts || {}
             };
@@ -142,21 +159,23 @@ function saveGameState() {
         targetNumber: gameState.targetNumber,
         hand: gameState.hand,
         deck: gameState.deck,
-        cardImages: {}, // Non salvare le immagini (blob URL non persistibili)
+        cardImages: {}, // Non salvare le immagini (blob URL non persistibili) [riga]
         availableCardIds: gameState.availableCardIds,
         movesPlayed: gameState.movesPlayed,
         isCollectionVisible: gameState.isCollectionVisible,
         pullCounts: gameState.pullCounts
     };
 
-    localStorage.setItem('numberMasterState', JSON.stringify(stateToSave));
+    //[metti] localStorage.setItem('numberMasterClearState', JSON.stringify(stateToSave));
+    localStorage.setItem('numberMasterState', JSON.stringify(stateToSave)); /*[riga]*/
 }
 
 function initializeNewGameState() {
-    // Preserva le immagini già caricate in memoria
-    const existingImages = gameState.cardImages || {};
+    //[metti] // Il mazzo resta quello che c'è già in memoria
+    // Preserva le immagini già caricate in memoria [riga]
+    const existingImages = gameState.cardImages || {}; /*[riga]*/
     const existingIds = gameState.availableCardIds || [];
-    const existingGifs = gameState.originalGifs || {};
+    const existingGifs = gameState.originalGifs || {}; /*[riga]*/
 
     gameState = {
         points: 80,
@@ -165,10 +184,10 @@ function initializeNewGameState() {
         targetNumber: 0,
         hand: [],
         deck: [],
-        cardImages: existingImages,
+        cardImages: existingImages, /*[riga]*/
         availableCardIds: existingIds,
         movesPlayed: 0,
-        originalGifs: existingGifs,
+        originalGifs: existingGifs, /*[riga]*/
         isCollectionVisible: false,
         pullCounts: {}
     };
@@ -184,7 +203,8 @@ function resetGameState() {
                                 'Are you sure you want to continue?');
 
     if (confirmReset) {
-        localStorage.removeItem('numberMasterState');
+        //[metti] localStorage.removeItem('numberMasterClearState');
+        localStorage.removeItem('numberMasterState'); /*[riga]*/
         initializeNewGameState();
         updateUI();
         switchMode('gacha');
@@ -246,12 +266,14 @@ function updateGameModeUI() {
     document.getElementById('targetNumber').textContent = gameState.targetNumber;
     document.getElementById('currentTotal').textContent = gameState.currentTotal;
 
-    // Formato: (mazzo + mano)/totale carte/totale GIF caricate
+    //[metti] // Formato: (mazzo + mano)/totale carte
+    // Formato: (mazzo + mano)/totale carte/totale GIF caricate [riga]
     const cardsInPlay = gameState.deck.length + gameState.hand.length;
     const totalCards = gameState.cards.length;
-    const totalGifs = Object.keys(gameState.originalGifs || {}).length;
+    const totalGifs = Object.keys(gameState.originalGifs || {}).length; /*[riga]*/
 
-    document.getElementById('deckCount').textContent = `${cardsInPlay}/${totalCards}/${totalGifs}`;
+    //[metti] document.getElementById('deckCount').textContent = `${cardsInPlay}/${totalCards}`;
+    document.getElementById('deckCount').textContent = `${cardsInPlay}/${totalCards}/${totalGifs}`; /*[riga]*/
 
     updateHandCards();
 }
@@ -268,12 +290,19 @@ function toggleCardCollection() {
 function createCardElement(card) {
     const div = document.createElement('div');
     div.className = 'card';
+    //[metti] // la figura della carta e la sua tinta: due carte diverse non si
+    //[metti] // somigliano nemmeno da lontano
+    // la figura di riserva e la sua tinta: se poi c'e' un'immagine caricata, [riga]
+    // l'<img> qui sotto le copre e non si vedono [riga]
+    div.style.setProperty('--figura', `url("carte/${figuraDi(card.id)}.png")`);
+    div.style.setProperty('--tinta', (card.id * 47) % 360);
     div.innerHTML = `
-        ${gameState.cardImages[card.id] ? `<img src="${gameState.cardImages[card.id]}" class="card-image" alt="Card ${card.id}">` : ''}
+        ${gameState.cardImages[card.id] ? `<img src="${gameState.cardImages[card.id]}" class="card-image" alt="Card ${card.id}">` : ''}<!--[riga]-->
         <div class="card-level">${card.level}</div>
         <div class="card-id">#${card.id}</div>
     `;
 
+    /*[via]*/
     const isGameMode = document.getElementById('gameMode').classList.contains('active');
 
     // In modalità gacha il tap sulla carta rigioca l'animazione GIF
@@ -289,6 +318,7 @@ function createCardElement(card) {
         div.addEventListener('click', handleCardTap);
         div.addEventListener('touchend', handleCardTap);
     }
+    /*[fine]*/
 
     return div;
 }
@@ -310,6 +340,7 @@ function updateHandCards() {
     });
 }
 
+/*[via]*/
 // Coda delle animazioni GIF da mostrare
 let gifAnimationQueue = [];
 let isProcessingQueue = false;
@@ -596,8 +627,10 @@ async function handleZipUpload(event) {
     }
 }
 
+/*[fine]*/
 /*==================================================
- SEZIONE 6: LOGICA DEL GACHA
+ SEZIONE 6: LOGICA DEL GACHA [riga]
+//[metti]  SEZIONE 5: LOGICA DEL GACHA
 ===================================================*/
 async function pullCard() {
     if (gameState.points < 10) {
@@ -605,10 +638,12 @@ async function pullCard() {
         return;
     }
 
+    /*[via]*/
     if (gameState.availableCardIds.length === 0) {
         alert('No cards available to pull! Please load some cards first.');
         return;
     }
+    /*[fine]*/
 
     gameState.points -= 10;
 
@@ -644,8 +679,9 @@ function generateCard() {
 
     return {
         id: id,
-        level: determineCardLevel(),
-        imageUrl: gameState.cardImages[id]
+        //[metti] level: determineCardLevel()
+        level: determineCardLevel(), /*[riga]*/
+        imageUrl: gameState.cardImages[id] /*[riga]*/
     };
 }
 
@@ -671,14 +707,17 @@ async function addCardToCollection(newCard, pullCount) {
         finalLevel = newCard.level;
     }
 
+    /*[via]*/
     // Se la carta è una GIF, avvia l'animazione a tutto schermo
     if (gameState.originalGifs[newCard.id]) {
         await playFullscreenAnimation(newCard.id, finalLevel, pullCount);
     }
+    /*[fine]*/
 }
 
 /*==================================================
- SEZIONE 7: LOGICA DEL GIOCO
+ SEZIONE 7: LOGICA DEL GIOCO [riga]
+//[metti]  SEZIONE 6: LOGICA DEL GIOCO
 ===================================================*/
 function startNewGame() {
     if (gameState.cards.length < 2) {
@@ -756,7 +795,8 @@ async function checkWinCondition() {
 }
 
 /*==================================================
- SEZIONE 8: GESTIONE DEL GIOCO
+ SEZIONE 8: GESTIONE DEL GIOCO [riga]
+//[metti]  SEZIONE 7: GESTIONE DEL GIOCO
 ===================================================*/
 let selectedOperation = null;
 
@@ -857,7 +897,8 @@ function performOperation(operation, card) {
 }
 
 /*==================================================
- SEZIONE 9: GESTIONE EVENTI
+ SEZIONE 9: GESTIONE EVENTI [riga]
+//[metti]  SEZIONE 8: GESTIONE EVENTI
 ===================================================*/
 function setupEventListeners() {
     // Pull card
@@ -934,6 +975,7 @@ function setupEventListeners() {
         });
     });
 
+    /*[via]*/
     // Tap sull'overlay fullscreen = salta l'animazione
     const overlay = document.querySelector('.fullscreen-overlay');
     overlay.addEventListener('click', skipCurrentAnimation);
@@ -941,4 +983,5 @@ function setupEventListeners() {
         e.preventDefault();
         skipCurrentAnimation();
     });
+    /*[fine]*/
 }

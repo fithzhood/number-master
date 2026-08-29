@@ -424,6 +424,17 @@ body.capacitor .app-header {
 
 .card:active { transform: scale(0.95); }
 
+/*[metti] La faccia della carta: la sua figura, su una tinta ricavata dal numero. */
+/* La faccia della carta quando non c'e' un'immagine caricata: la figura di [riga]
+   riserva, su una tinta ricavata dal numero della carta. [riga] */
+.card {
+    background-image: var(--figura, none),
+        linear-gradient(160deg, hsl(var(--tinta, 220) 44% 27%), hsl(var(--tinta, 220) 40% 15%));
+    background-size: 86% auto, cover;
+    background-position: center 52%, center;
+    background-repeat: no-repeat, no-repeat;
+}
+/*[via]*/
 .card-image {
     position: absolute;
     inset: 0;
@@ -432,6 +443,7 @@ body.capacitor .app-header {
     object-fit: cover;
     z-index: 1;
 }
+/*[fine]*/
 
 .card-level {
     position: absolute;
@@ -458,6 +470,7 @@ body.capacitor .app-header {
     box-shadow: 0 0 18px rgba(124, 155, 255, 0.4);
 }
 
+/*[via]*/
 /*==============================================
  OVERLAY DI CARICAMENTO (upload ZIP)
 ===============================================*/
@@ -629,6 +642,7 @@ body.capacitor .app-header {
 .pull-indicator { top: 10px; color: var(--gold); }
 .level-indicator { bottom: 10px; color: var(--accent); }
 
+/*[fine]*/
 /*==============================================
  TOAST
 ===============================================*/
